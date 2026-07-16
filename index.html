@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetCare - Sistema de Cadastro e Consulta de Pets</title>
+    
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐾</text></svg>">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        .pdf-hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 min-h-screen relative">
+
+    <header class="bg-teal-600 text-white shadow-md py-4 px-6 mb-8">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold tracking-wide flex items-center gap-2">
+                🐾 PetCare Portal
+            </h1>
+            <span class="text-sm bg-teal-700 px-3 py-1 rounded-full border border-teal-500">Painel Administrativo</span>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 lg:px-8 pb-12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <section class="lg:col-span-5 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                <div class="mb-6">
+                    <h2 id="form-title" class="text-xl font-bold text-gray-700">Cadastrar Novo Pet</h2>
+                    <p class="text-xs text-gray-400 mt-1">Preencha as informações clínicas e pessoais do paciente.</p>
+                </div>
+
+                <form id="pet-form" class="space-y-4" onsubmit="handleFormSubmit(event)">
+                    <input type="hidden" id="pet-id">
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Nome do Pet*</label>
+                            <input type="text" id="pet-name" required class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Espécie*</label>
+                            <select id="pet-species" required onchange="adaptBreedOptions()" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                                <option value="">Selecione...</option>
+                                <option value="Cachorro">Cachorro</option>
+                                <option value="Gato">Gato</option>
+                                <option value="Ave">Ave</option>
+                                <option value="Outro">Outro</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Raça*</label>
+                            <select id="pet-breed-select" required onchange="toggleCustomBreedInput()" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                                </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Idade (Anos)*</label>
+                            <input type="number" id="pet-age" required min="0" max="40" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                        </div>
+                    </div>
+
+                    <div id="custom-breed-container" class="hidden">
+                        <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Escreva a Raça Personalizada*</label>
+                        <input type="text" id="pet-breed-custom" placeholder="Ex: Golden Retriever" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                    </div>
+
+                    <div class="border-t border-gray-100 pt-4 space-y-3">
+                        <h3 class="text-sm font-semibold text-gray-600 mb-2">Informações do Tutor</h3>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Nome do Tutor*</label>
+                                <input type="text" id="owner-name" required class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">CPF*</label>
+                                <input type="text" id="owner-cpf" placeholder="000.000.000-00" required class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Telefone*</label>
+                                <input type="tel" id="owner-phone" placeholder="(00) 00000-0000" required class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">E-mail*</label>
+                                <input type="email" id="owner-email" placeholder="exemplo@email.com" required class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">CEP*</label>
+                                <input type="text" id="owner-cep" placeholder="00000-000" required onblur="searchCep()" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Rua / Logradouro*</label>
+                                <input type="text" id="owner-street" required class="w-full px-3 py-2 border border-gray-200 bg-gray-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="col-span-2">
+                                <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Bairro*</label>
+                                <input type="text" id="owner-neighborhood" required class="w-full px-3 py-2 border border-gray-200 bg-gray-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Número*</label>
+                                <input type="text" id="owner-number" required class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-gray-100 pt-4">
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block text-xs font-semibold uppercase text-gray-500">Observações Clínicas</label>
+                            <span id="char-counter" class="text-[10px] font-medium text-gray-400">0 / 100</span>
+                        </div>
+                        <textarea id="pet-observations" maxlength="100" rows="10" oninput="updateCharCounter()" placeholder="Sintomas, alergias ou recomendações rápidas..." class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm resize-none"></textarea>
+                    </div>
+
+                    <div class="border-t border-gray-100 pt-4">
+                        <label class="block text-xs font-semibold uppercase text-gray-500 mb-2">Foto do Pet</label>
+                        <div class="flex items-center gap-4 mb-3">
+                            <div class="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden border border-gray-200 flex items-center justify-center">
+                                <img id="photo-preview" class="object-cover w-full h-full hidden" src="" alt="Preview">
+                                <span id="photo-placeholder" class="text-2xl text-gray-400">📷</span>
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <label class="cursor-pointer bg-gray-100 text-gray-700 hover:bg-gray-200 px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 transition text-center">
+                                    Enviar Arquivo
+                                    <input type="file" id="file-input" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+                                </label>
+                                <button type="button" onclick="toggleCamera()" class="bg-teal-50 text-teal-700 hover:bg-teal-100 px-3 py-1.5 rounded-lg text-xs font-medium border border-teal-200 transition">
+                                    Usar Câmera
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="camera-container" class="hidden bg-black rounded-lg p-2 relative">
+                            <video id="video-stream" autoplay playsinline class="w-full rounded h-48 object-cover"></video>
+                            <div class="absolute bottom-4 left-0 right-0 flex justify-center gap-2">
+                                <button type="button" onclick="capturePhoto()" class="bg-red-600 text-white px-4 py-1.5 rounded-full text-xs font-semibold shadow hover:bg-red-700 transition">
+                                    Capturar Foto
+                                </button>
+                                <button type="button" onclick="stopCamera()" class="bg-gray-800 text-white px-4 py-1.5 rounded-full text-xs font-semibold shadow hover:bg-gray-700 transition">
+                                    Cancelar
+                                </button>
+                            </div>
+                            <canvas id="photo-canvas" class="hidden"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex gap-2">
+                        <button type="submit" class="flex-1 bg-teal-600 text-white py-2.5 rounded-lg font-semibold hover:bg-teal-700 transition text-sm shadow-sm">
+                            Salvar Dados
+                        </button>
+                        <button type="button" id="btn-cancel" onclick="resetForm()" class="hidden bg-gray-100 text-gray-600 py-2.5 px-4 rounded-lg font-semibold hover:bg-gray-200 transition text-sm">
+                            Cancelar
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="lg:col-span-7 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
+                <div class="mb-6">
+                    <h2 class="text-xl font-bold text-gray-700 mb-2">Consulta de Pacientes</h2>
+                    <div class="relative">
+                        <input type="text" id="search-input" oninput="renderPets()" placeholder="Buscar por Nome do Pet, Raça ou Tutor..." class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm">
+                        <span class="absolute left-3.5 top-3.5 text-gray-400 text-sm">🔍</span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto flex-1">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-100 text-gray-400 text-xs font-semibold uppercase tracking-wider">
+                                <th class="pb-3 pl-2">Foto</th>
+                                <th class="pb-3">Paciente / Raça</th>
+                                <th class="pb-3">Tutor</th>
+                                <th class="pb-3 text-right pr-2">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pets-table-body" class="divide-y divide-gray-50 text-sm"></tbody>
+                    </table>
+                    
+                    <div id="empty-state" class="hidden py-12 text-center">
+                        <span class="text-4xl text-gray-300">📭</span>
+                        <p class="text-gray-400 text-sm mt-2">Nenhum pet encontrado ou cadastrado.</p>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <div id="pdf-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-8 text-center transform transition-all scale-95 border border-gray-100 relative">
+            
+            <button onclick="closePdfModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition text-lg font-bold" title="Fechar">
+                ✕
+            </button>
+
+            <span class="text-5xl block mb-4">🎉</span>
+            <h3 class="text-lg font-bold text-gray-800 mb-1">Ficha Clínica Veterinária</h3>
+            <p class="text-sm text-gray-500">O arquivo PDF foi gerado e o seu download já começou!</p>
+        </div>
+    </div>
+
+    <div id="pdf-template" class="pdf-hidden bg-white p-10 font-sans text-gray-800" style="width: 750px;">
+        <div class="border-b-4 border-teal-600 pb-4 mb-6 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-extrabold text-teal-700 tracking-tight">Ficha Clínica Veterinária</h1>
+                <p class="text-xs text-gray-500 mt-1">Gerado eletronicamente em <span id="pdf-date"></span></p>
+            </div>
+            <div class="text-right">
+                <span class="text-teal-600 font-bold text-lg">🐾 PetCare Inc.</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-6 mb-8">
+            <div class="col-span-1">
+                <div class="w-full h-44 bg-gray-100 rounded-lg overflow-hidden border border-gray-200 flex items-center justify-center">
+                    <img id="pdf-pet-photo" class="object-cover w-full h-full" src="" alt="Foto do Pet">
+                </div>
+            </div>
+            <div class="col-span-2 space-y-3">
+                <h2 class="text-xl font-bold text-gray-700 border-b pb-1" id="pdf-pet-name">Nome do Pet</h2>
+                <div class="grid grid-cols-2 gap-y-2 text-sm">
+                    <div><span class="font-semibold text-gray-500">Espécie:</span> <span id="pdf-pet-species">-</span></div>
+                    <div><span class="font-semibold text-gray-500">Raça:</span> <span id="pdf-pet-breed">-</span></div>
+                    <div><span class="font-semibold text-gray-500">Idade:</span> <span id="pdf-pet-age">-</span> anos</div>
+                    <div><span class="font-semibold text-gray-500">Código ID:</span> <span id="pdf-unique-id" class="font-mono text-xs">-</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-gray-50 p-5 rounded-xl mb-8 border border-gray-100">
+            <h3 class="font-semibold text-teal-800 mb-3 border-b pb-1">Responsável / Tutor</h3>
+            <div class="grid grid-cols-2 gap-y-2.5 text-sm">
+                <div><span class="font-semibold text-gray-500">Nome:</span> <span id="pdf-owner-name">-</span></div>
+                <div><span class="font-semibold text-gray-500">CPF:</span> <span id="pdf-owner-cpf">-</span></div>
+                <div><span class="font-semibold text-gray-500">Telefone:</span> <span id="pdf-owner-phone">-</span></div>
+                <div><span class="font-semibold text-gray-500">E-mail:</span> <span id="pdf-owner-email">-</span></div>
+                <div class="col-span-2"><span class="font-semibold text-gray-500">Endereço:</span> <span id="pdf-owner-address">-</span></div>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <h3 class="font-semibold text-teal-800 border-b pb-1">Prontuário & Observações Clínicas</h3>
+            <div id="pdf-pet-observations" class="border border-dashed border-gray-200 rounded-lg p-6 min-h-32 text-gray-700 text-sm bg-white">
+                Nenhuma observação clínica registrada.
+            </div>
+        </div>
+
+        <div class="mt-12 pt-8 border-t border-gray-200 flex justify-between text-xs text-gray-400">
+            <p>Assinatura do Médico Veterinário Responsável</p>
+            <p>Carimbo Profissional</p>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. ESTADO GLOBAL E ARRAYS DE OPÇÕES ---
+        let pets = JSON.parse(localStorage.getItem('pets')) || [];
+        let activeStream = null;
+        let currentPhotoBase64 = '';
+
+        const breedOptions = {
+            "Cachorro": [
+                "Vira-lata (SDR)", "Golden Retriever", "Shih Tzu", "Pug", "French Bulldog", 
+                "Pinscher", "Poodle", "Spitz Alemão (Lulu)", "Yorkshire", "Pastor Alemão", 
+                "Rottweiler", "Labrador", "Beagle", "Outra"
+            ],
+            "Gato": [
+                "SDR (Vira-lata)", "Persa", "Siamês", "Maine Coon", "Ragdoll", 
+                "Angorá", "Sphynx", "Bengal", "Outra"
+            ],
+            "Ave": [
+                "Calopsita", "Canário", "Periquito", "Papagaio", "Outra"
+            ],
+            "Outro": [
+                "Coelho", "Porquinho da Índia", "Hamster", "Chinchila", "Outra"
+            ]
+        };
+
+        function adaptBreedOptions() {
+            const species = document.getElementById('pet-species').value;
+            const breedSelect = document.getElementById('pet-breed-select');
+            
+            breedSelect.innerHTML = '';
+
+            // Opção Padrão
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = "";
+            defaultOpt.innerText = "Selecione a raça...";
+            breedSelect.appendChild(defaultOpt);
+
+            if (species) {
+                const list = breedOptions[species] || [];
+                list.forEach(breed => {
+                    const opt = document.createElement('option');
+                    opt.value = breed;
+                    opt.innerText = breed;
+                    breedSelect.appendChild(opt);
+                });
+            } else {
+                Object.keys(breedOptions).forEach(cat => {
+                    const group = document.createElement('optgroup');
+                    group.label = cat;
+                    breedOptions[cat].forEach(breed => {
+                        const opt = document.createElement('option');
+                        opt.value = breed;
+                        opt.innerText = breed;
+                        group.appendChild(opt);
+                    });
+                    breedSelect.appendChild(group);
+                });
+            }
+
+            toggleCustomBreedInput();
+        }
+
+        function toggleCustomBreedInput() {
+            const breedSelect = document.getElementById('pet-breed-select');
+            const customContainer = document.getElementById('custom-breed-container');
+            const customInput = document.getElementById('pet-breed-custom');
+
+            if (breedSelect.value === "Outra") {
+                customContainer.classList.remove('hidden');
+                customInput.setAttribute('required', 'true');
+            } else {
+                customContainer.classList.add('hidden');
+                customInput.removeAttribute('required');
+                customInput.value = '';
+            }
+        }
+
+        function validateEmail(email) {
+            const re = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+            return re.test(String(email).toLowerCase());
+        }
+
+        async function searchCep() {
+            const cepInput = document.getElementById('owner-cep');
+            const cep = cepInput.value.replace(/\D/g, '');
+
+            if (cep.length !== 8) {
+                if (cep.length > 0) alert('CEP inválido! Digite os 8 números.');
+                return;
+            }
+
+            const streetField = document.getElementById('owner-street');
+            const neighborhoodField = document.getElementById('owner-neighborhood');
+
+            streetField.value = "Buscando logradouro...";
+            neighborhoodField.value = "Buscando bairro...";
+
+            try {
+                const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+                const data = await response.json();
+
+                if (data.erro) {
+                    alert('CEP não encontrado na base do ViaCEP.');
+                    streetField.value = '';
+                    neighborhoodField.value = '';
+                } else {
+                    streetField.value = data.logradouro || '';
+                    neighborhoodField.value = data.bairro || '';
+                    document.getElementById('owner-number').focus();
+                }
+            } catch (error) {
+                alert('Erro ao consultar o serviço de CEP.');
+                streetField.value = '';
+                neighborhoodField.value = '';
+            }
+        }
+
+        function updateCharCounter() {
+            const textarea = document.getElementById('pet-observations');
+            const counter = document.getElementById('char-counter');
+            const currentLength = textarea.value.length;
+            counter.innerText = `${currentLength} / 100`;
+
+            if (currentLength >= 90) {
+                counter.className = "text-[10px] font-bold text-red-500";
+            } else if (currentLength >= 70) {
+                counter.className = "text-[10px] font-semibold text-amber-500";
+            } else {
+                counter.className = "text-[10px] font-medium text-gray-400";
+            }
+        }
+
+        // --- 2. WEBCAM API & CANVAS HELPER ---
+
+        async function toggleCamera() {
+            const video = document.getElementById('video-stream');
+            const container = document.getElementById('camera-container');
+            try {
+                activeStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 640, height: 480 }, 
+                    audio: false 
+                });
+                video.srcObject = activeStream;
+                container.classList.remove('hidden');
+            } catch (err) {
+                alert('Não foi possível acessar a câmera.');
+            }
+        }
+
+        function stopCamera() {
+            if (activeStream) {
+                activeStream.getTracks().forEach(track => track.stop());
+            }
+            document.getElementById('camera-container').classList.add('hidden');
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('video-stream');
+            const canvas = document.getElementById('photo-canvas');
+            const ctx = canvas.getContext('2d');
+
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const rawBase64 = canvas.toDataURL('image/jpeg');
+                compressAndResizeImage(rawBase64, (compressedBase64) => {
+                    currentPhotoBase64 = compressedBase64;
+                    updatePhotoPreview(compressedBase64);
+                    stopCamera();
+                });
+            }
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const rawBase64 = e.target.result;
+                    compressAndResizeImage(rawBase64, (compressedBase64) => {
+                        currentPhotoBase64 = compressedBase64;
+                        updatePhotoPreview(compressedBase64);
+                    });
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function compressAndResizeImage(base64Str, callback) {
+            const img = new Image();
+            img.onload = function() {
+                const maxDim = 300;
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                    if (width > maxDim) {
+                        height *= maxDim / width;
+                        width = maxDim;
+                    }
+                } else {
+                    if (height > maxDim) {
+                        width *= maxDim / height;
+                        height = maxDim;
+                    }
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                const optimizedBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                callback(optimizedBase64);
+            };
+            img.src = base64Str;
+        }
+
+        function updatePhotoPreview(base64) {
+            const preview = document.getElementById('photo-preview');
+            const placeholder = document.getElementById('photo-placeholder');
+            if (base64) {
+                preview.src = base64;
+                preview.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+            } else {
+                preview.src = '';
+                preview.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+            }
+        }
+
+        // --- 3. CRUD ---
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            
+            const emailInput = document.getElementById('owner-email').value.trim();
+            if (!validateEmail(emailInput)) {
+                alert('O e-mail digitado não é válido.');
+                document.getElementById('owner-email').focus();
+                return;
+            }
+
+            const speciesSelected = document.getElementById('pet-species').value;
+            const breedSelectValue = document.getElementById('pet-breed-select').value;
+            let finalBreedValue = breedSelectValue;
+
+            if (breedSelectValue === "Outra") {
+                finalBreedValue = document.getElementById('pet-breed-custom').value.trim();
+                if (!finalBreedValue) {
+                    alert('Por favor, digite o nome da raça personalizada.');
+                    document.getElementById('pet-breed-custom').focus();
+                    return;
+                }
+            }
+
+            const petId = document.getElementById('pet-id').value;
+
+            const newPet = {
+                id: petId ? petId : Date.now().toString(),
+                name: document.getElementById('pet-name').value,
+                species: speciesSelected,
+                breed: finalBreedValue,
+                age: document.getElementById('pet-age').value,
+                
+                ownerName: document.getElementById('owner-name').value,
+                ownerCpf: document.getElementById('owner-cpf').value,
+                ownerPhone: document.getElementById('owner-phone').value,
+                ownerEmail: emailInput,
+                ownerCep: document.getElementById('owner-cep').value,
+                ownerStreet: document.getElementById('owner-street').value,
+                ownerNeighborhood: document.getElementById('owner-neighborhood').value,
+                ownerNumber: document.getElementById('owner-number').value,
+                
+                observations: document.getElementById('pet-observations').value,
+                photo: currentPhotoBase64
+            };
+
+            if (petId) {
+                pets = pets.map(p => p.id === petId ? newPet : p);
+            } else {
+                pets.push(newPet);
+            }
+
+            saveAndRender();
+            resetForm();
+        }
+
+        function deletePet(id) {
+            if (confirm("Deseja realmente remover este pet?")) {
+                pets = pets.filter(p => p.id !== id);
+                saveAndRender();
+            }
+        }
+
+        function editPet(id) {
+            const pet = pets.find(p => p.id === id);
+            if (pet) {
+                document.getElementById('pet-id').value = pet.id;
+                document.getElementById('pet-name').value = pet.name;
+                document.getElementById('pet-species').value = pet.species;
+                
+                adaptBreedOptions();
+
+                const breedSelect = document.getElementById('pet-breed-select');
+                const optionsArray = Array.from(breedSelect.options).map(opt => opt.value);
+
+                if (optionsArray.includes(pet.breed)) {
+                    breedSelect.value = pet.breed;
+                } else {
+                    breedSelect.value = "Outra";
+                    toggleCustomBreedInput();
+                    document.getElementById('pet-breed-custom').value = pet.breed;
+                }
+
+                document.getElementById('pet-age').value = pet.age;
+                
+                document.getElementById('owner-name').value = pet.ownerName;
+                document.getElementById('owner-cpf').value = pet.ownerCpf || '';
+                document.getElementById('owner-phone').value = pet.ownerPhone;
+                document.getElementById('owner-email').value = pet.ownerEmail || '';
+                document.getElementById('owner-cep').value = pet.ownerCep || '';
+                document.getElementById('owner-street').value = pet.ownerStreet || '';
+                document.getElementById('owner-neighborhood').value = pet.ownerNeighborhood || '';
+                document.getElementById('owner-number').value = pet.ownerNumber || '';
+                
+                document.getElementById('pet-observations').value = pet.observations || '';
+                updateCharCounter();
+                
+                currentPhotoBase64 = pet.photo;
+                updatePhotoPreview(pet.photo);
+
+                document.getElementById('form-title').innerText = "Editar Cadastro do Pet";
+                document.getElementById('btn-cancel').classList.remove('hidden');
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('pet-form').reset();
+            document.getElementById('pet-id').value = '';
+            
+            adaptBreedOptions();
+
+            currentPhotoBase64 = '';
+            updatePhotoPreview('');
+            updateCharCounter();
+            document.getElementById('form-title').innerText = "Cadastrar Novo Pet";
+            document.getElementById('btn-cancel').classList.add('hidden');
+            stopCamera();
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('pets', JSON.stringify(pets));
+            renderPets();
+        }
+
+        function renderPets() {
+            const tbody = document.getElementById('pets-table-body');
+            const emptyState = document.getElementById('empty-state');
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            tbody.innerHTML = '';
+
+            const filteredPets = pets.filter(pet => 
+                pet.name.toLowerCase().includes(searchTerm) || 
+                pet.breed.toLowerCase().includes(searchTerm) || 
+                pet.ownerName.toLowerCase().includes(searchTerm)
+            );
+
+            if (filteredPets.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            filteredPets.forEach(pet => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50 transition border-b border-gray-100 align-middle';
+                const photoSrc = pet.photo ? pet.photo : 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="%23cbd5e1"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>';
+
+                tr.innerHTML = `
+                    <td class="py-3 pl-2">
+                        <img src="${photoSrc}" class="w-12 h-12 object-cover rounded-full border border-gray-200">
+                    </td>
+                    <td class="py-3">
+                        <p class="font-semibold text-gray-800">${pet.name}</p>
+                        <p class="text-xs text-gray-400">${pet.species} • ${pet.breed} • ${pet.age} anos</p>
+                    </td>
+                    <td class="py-3">
+                        <p class="text-gray-700 font-medium">${pet.ownerName}</p>
+                        <p class="text-xs text-gray-400">${pet.ownerPhone}</p>
+                    </td>
+                    <td class="py-3 text-right pr-2">
+                        <div class="inline-flex gap-1">
+                            <button onclick="editPet('${pet.id}')" class="p-1.5 hover:bg-gray-100 rounded text-teal-600 hover:text-teal-700 transition" title="Editar">✏️</button>
+                            <button onclick="generatePDF('${pet.id}')" class="p-1.5 hover:bg-gray-100 rounded text-blue-600 hover:text-blue-700 transition" title="Exportar PDF">📄</button>
+                            <button onclick="deletePet('${pet.id}')" class="p-1.5 hover:bg-gray-100 rounded text-red-600 hover:text-red-700 transition" title="Deletar">🗑️</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- 4. GERAÇÃO DE PDF E POPUP DE RETORNO ---
+
+        function generatePDF(id) {
+            const pet = pets.find(p => p.id === id);
+            if (!pet) {
+                alert("Pet não encontrado para impressão.");
+                return;
+            }
+
+            const element = document.getElementById('pdf-template');
+            element.classList.remove('pdf-hidden');
+
+            document.getElementById('pdf-date').innerText = new Date().toLocaleDateString('pt-BR');
+            document.getElementById('pdf-pet-name').innerText = pet.name || '-';
+            document.getElementById('pdf-pet-species').innerText = pet.species || '-';
+            document.getElementById('pdf-pet-breed').innerText = pet.breed || '-';
+            document.getElementById('pdf-pet-age').innerText = pet.age || '-';
+            document.getElementById('pdf-unique-id').innerText = pet.id || '-';
+            
+            document.getElementById('pdf-owner-name').innerText = pet.ownerName || '-';
+            document.getElementById('pdf-owner-cpf').innerText = pet.ownerCpf || '-';
+            document.getElementById('pdf-owner-phone').innerText = pet.ownerPhone || '-';
+            document.getElementById('pdf-owner-email').innerText = pet.ownerEmail || '-';
+            
+            const addressText = pet.ownerStreet 
+                ? `${pet.ownerStreet}, Nº ${pet.ownerNumber || 'S/N'}, Bairro: ${pet.ownerNeighborhood || ''} - CEP: ${pet.ownerCep || ''}`
+                : '-';
+            document.getElementById('pdf-owner-address').innerText = addressText;
+
+            const pdfObs = document.getElementById('pdf-pet-observations');
+            pdfObs.innerText = pet.observations ? pet.observations : "Nenhuma observação clínica registrada.";
+
+            const pdfPhoto = document.getElementById('pdf-pet-photo');
+            if (pet.photo) {
+                pdfPhoto.src = pet.photo;
+                pdfPhoto.style.display = 'block';
+            } else {
+                pdfPhoto.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="%23cbd5e1"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>';
+                pdfPhoto.style.display = 'block';
+            }
+
+            const opt = {
+                margin:       10,
+                filename:     `ficha_clinica_${(pet.name || 'pet').toLowerCase().replace(/\s+/g, '_')}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, logging: false },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf()
+                .set(opt)
+                .from(element)
+                .save()
+                .then(() => {
+                    element.classList.add('pdf-hidden');
+                    // Exibe a janela modal com apenas o botão de fechar (X)
+                    openPdfModal();
+                })
+                .catch((err) => {
+                    console.error("Erro ao gerar PDF:", err);
+                    element.classList.add('pdf-hidden');
+                });
+        }
+
+        function openPdfModal() {
+            const modal = document.getElementById('pdf-modal');
+            modal.classList.remove('hidden');
+        }
+
+        function closePdfModal() {
+            const modal = document.getElementById('pdf-modal');
+            modal.classList.add('hidden');
+            // Retorna ao formulário limpando os dados
+            resetForm();
+        }
+
+        window.onload = function() {
+            adaptBreedOptions();
+            renderPets();
+            updateCharCounter();
+        };
+    </script>
+</body>
+</html>
